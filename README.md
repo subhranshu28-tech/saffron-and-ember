@@ -54,18 +54,33 @@ The brand palette, typography and spacing tokens are defined at the top of [`src
 
 ## Deployment (GitHub Pages)
 
-This repo deploys automatically with the workflow in [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) on every push to `main`.
+The site is published to the `gh-pages` branch by [`scripts/publish-pages.sh`](scripts/publish-pages.sh):
 
-1. In the repo, open **Settings → Pages** and set **Source** to **GitHub Actions** (or run `gh api --method POST repos/<owner>/<repo>/pages -f build_type=workflow` once).
-2. Push to `main`; the workflow installs dependencies, runs `pnpm build` and publishes `dist/` to Pages.
-3. Your site is available at `https://<owner>.github.io/<repo>/`.
+```bash
+pnpm deploy
+```
+
+The script runs `pnpm build`, commits `dist/` to a fresh `gh-pages` branch and force-pushes it to `origin`.
+
+**First-time setup** (already done for this repo):
+
+1. Create the GitHub repo and push `main`.
+2. Run `pnpm deploy` once to create the `gh-pages` branch.
+3. In **Settings → Pages**, set **Source** to **Deploy from a branch**, branch `gh-pages`, folder `/` — or via the API:
+   ```bash
+   gh api --method POST repos/<owner>/<repo>/pages \
+     -f "source[branch]=gh-pages" -f "source[path]=/" -f build_type=legacy
+   ```
+4. Your site is available at `https://<owner>.github.io/<repo>/` after the Pages build finishes.
+
+To publish updates, push the source to `main` and run `pnpm deploy` again (the GitHub Pages branch is build output only).
 
 ### Base path and custom domains
 
 `vite.config.ts` sets the production base path from `VITE_BASE`, defaulting to `/saffron-and-ember/` for this repository’s GitHub Pages URL. Use the `asset()` helper from `src/data/restaurant.ts` for any public asset URLs so they respect the base path.
 
-- **Different repo name:** update the default in `vite.config.ts` (or set `VITE_BASE=/new-repo-name/` in the workflow env).
-- **Custom domain or user site (`<owner>.github.io`):** set `VITE_BASE=/` (add a `CNAME` file in `public/` for a custom domain).
+- **Different repo name:** update the default in `vite.config.ts` (or run `VITE_BASE=/new-repo-name/ pnpm deploy`).
+- **Custom domain or user site (`<owner>.github.io`):** run `VITE_BASE=/ pnpm deploy` (add a `CNAME` file in `public/` for a custom domain).
 
 ## Project structure
 
@@ -85,7 +100,7 @@ public/
   credits.html          photo credits
   favicon.svg
 test/                   Vitest + Testing Library tests
-.github/workflows/      GitHub Pages deployment
+scripts/publish-pages.sh  builds and publishes dist/ to the gh-pages branch
 ```
 
 ## Taking it to production
